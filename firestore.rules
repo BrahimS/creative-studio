@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // users/{uid} — owner only
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      // users/{uid}/artworks/{artworkId}
+      match /artworks/{artworkId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // users/{uid}/brushes/{brushId}
+      match /brushes/{brushId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // users/{uid}/palettes/{paletteId}
+      match /palettes/{paletteId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // users/{uid}/settings/{doc}
+      match /settings/{doc} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    // Deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
