@@ -12,11 +12,25 @@ A professional digital drawing PWA — React + TypeScript + Vite, Styled Compone
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in your Firebase web app config
+cp .env.example .env.local   # see below for local emulators vs real project
 npm run dev
 ```
 
-### Firebase setup
+### Local development with Firebase emulators (no real project needed)
+
+```bash
+cp .env.example .env.local   # keep VITE_USE_FIREBASE_EMULATORS=true and the demo project id
+npm run emulators            # auth :9099 · firestore :8080 · storage :9199 · UI :4000
+npm run dev                  # in another terminal
+```
+
+Emulator mode uses `demo-creative-studio` as the project id; App Check and the
+persistent Firestore cache are skipped, and `VITE_FIREBASE_API_KEY`/`APP_ID` are
+not required. Security rules (`firestore.rules`, `storage.rules`) are enforced
+by the emulators exactly as in production. Data lives only in the emulators;
+use `firebase emulators:start --import=./seed --export-on-exit` to persist it.
+
+### Firebase setup (real project)
 
 1. Create a project at <https://console.firebase.google.com>.
 2. Enable **Authentication → Email/Password** and **Google**.

@@ -45,6 +45,7 @@ export const Toolbar = styled.div`
   padding: ${({ theme }) => `${theme.spacing(2)} ${theme.spacing(3)}`};
   background: ${({ theme }) => theme.colors.bgElevated};
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+  overflow-x: auto;
 `;
 
 export const ToolbarSpacer = styled.div`flex: 1;`;

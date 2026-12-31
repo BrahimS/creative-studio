@@ -16,6 +16,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { artworkService } from '../services/artworkService';
 import { localDb } from '../services/localDb';
 import { jpegToPdf, downloadBlob } from '../services/exportService';
+import { lightTheme } from '../styles/theme';
 import type { ArtworkProject } from '../types/artwork';
 import { DOCUMENT_VERSION } from '../types/artwork';
 
@@ -30,12 +31,30 @@ const Workspace = styled.div`
   display: flex;
   flex: 1;
   min-height: 0;
+  position: relative;
 `;
 
 const CanvasArea = styled.div`
   position: relative;
   flex: 1;
   min-width: 0;
+`;
+
+// On narrow screens panels dock over the canvas as slide-in drawers.
+const Dock = styled.div<{ $side: 'left' | 'right'; $open: boolean }>`
+  display: contents;
+  @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    ${({ $side }) => $side}: 0;
+    z-index: ${({ theme }) => theme.zIndex.overlay};
+    transform: translateX(${({ $side, $open }) => ($open ? '0' : $side === 'left' ? '-105%' : '105%')});
+    transition: transform ${({ theme }) => theme.transitions.normal};
+    box-shadow: ${({ $open, theme }) => ($open ? theme.shadows.lg : 'none')};
+    & > * { height: 100%; }
+  }
 `;
 
 const TitleInput = styled.input`
@@ -62,6 +81,9 @@ export default function DrawingPage() {
 
   const [engine, setEngine] = useState<DrawingEngine | null>(null);
   const [loading, setLoading] = useState(true);
+  const narrow = () => window.matchMedia(`(max-width: ${lightTheme.breakpoints.tablet})`).matches;
+  const [brushesOpen, setBrushesOpen] = useState(() => !narrow());
+  const [layersOpen, setLayersOpen] = useState(() => !narrow());
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savingRef = useRef(false);
   const pendingSave = useRef(false);
@@ -148,7 +170,7 @@ export default function DrawingPage() {
       if (pendingSave.current) void persistRef.current();
     }
   }, [engine, user, store]);
-  persistRef.current = persist;
+  useEffect(() => { persistRef.current = persist; }, [persist]);
 
   const scheduleSave = useCallback(() => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -245,15 +267,17 @@ export default function DrawingPage() {
         <IconButton title="Fit" onClick={() => { store.getState().setZoom(1); store.getState().setPan({ x: 40, y: 40 }); }}>⤢</IconButton>
         <Divider />
         <SyncBadge />
+        <IconButton title="Brushes panel" $active={brushesOpen} onClick={() => setBrushesOpen((v) => !v)}>🖌</IconButton>
+        <IconButton title="Layers panel" $active={layersOpen} onClick={() => setLayersOpen((v) => !v)}>▤</IconButton>
         <Button $variant="secondary" $size="sm" onClick={() => void persist()}>Save</Button>
         <ExportMenu onExport={exportAs} />
       </Toolbar>
       <Workspace>
-        <BrushPanel />
+        <Dock $side="left" $open={brushesOpen}><BrushPanel /></Dock>
         <CanvasArea>
           <DrawingCanvas engine={engine} onStrokeEnd={scheduleSave} />
         </CanvasArea>
-        <LayersPanel />
+        <Dock $side="right" $open={layersOpen}><LayersPanel /></Dock>
       </Workspace>
     </Layout>
   );
